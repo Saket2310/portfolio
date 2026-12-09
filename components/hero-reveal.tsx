@@ -6,12 +6,21 @@ export function HeroReveal({ children, portraitUrl }: { children: ReactNode; por
   const heroRef = useRef<HTMLElement>(null)
   const [revealed, setRevealed] = useState(false)
 
-  function moveReveal(event: PointerEvent<HTMLElement>) {
-    if (event.pointerType !== 'mouse' || !heroRef.current) return
+  function updateReveal(clientX: number, clientY: number) {
+    if (!heroRef.current) return
     const bounds = heroRef.current.getBoundingClientRect()
-    heroRef.current.style.setProperty('--reveal-x', `${event.clientX - bounds.left}px`)
-    heroRef.current.style.setProperty('--reveal-y', `${event.clientY - bounds.top}px`)
+    heroRef.current.style.setProperty('--reveal-x', `${clientX - bounds.left}px`)
+    heroRef.current.style.setProperty('--reveal-y', `${clientY - bounds.top}px`)
     heroRef.current.dataset.pointerActive = 'true'
+  }
+
+  function moveReveal(event: PointerEvent<HTMLElement>) {
+    updateReveal(event.clientX, event.clientY)
+  }
+
+  function startReveal(event: PointerEvent<HTMLElement>) {
+    if ((event.target as HTMLElement).closest('.reveal-control, .hero-actions')) return
+    updateReveal(event.clientX, event.clientY)
   }
 
   function hidePointerReveal() {
@@ -19,7 +28,17 @@ export function HeroReveal({ children, portraitUrl }: { children: ReactNode; por
   }
 
   return (
-    <section ref={heroRef} className="hero" id="home" onPointerMove={moveReveal} onPointerLeave={hidePointerReveal} data-revealed={revealed}>
+    <section
+      ref={heroRef}
+      className="hero"
+      id="home"
+      onPointerDown={startReveal}
+      onPointerMove={moveReveal}
+      onPointerUp={hidePointerReveal}
+      onPointerCancel={hidePointerReveal}
+      onPointerLeave={hidePointerReveal}
+      data-revealed={revealed}
+    >
       <div className="hero-image" aria-hidden="true" />
       <div className="hero-portrait" aria-hidden="true" style={{ backgroundImage: `url("${portraitUrl}")` } as CSSProperties} />
       {children}

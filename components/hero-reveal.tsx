@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type TouchEvent } from 'react'
 
 export function HeroReveal({ children, portraitUrl }: { children: ReactNode; portraitUrl: string }) {
   const heroRef = useRef<HTMLElement>(null)
@@ -15,15 +15,19 @@ export function HeroReveal({ children, portraitUrl }: { children: ReactNode; por
   }
 
   function moveReveal(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse') return
     updateReveal(event.clientX, event.clientY)
   }
 
-  function startReveal(event: PointerEvent<HTMLElement>) {
+  function touchReveal(event: TouchEvent<HTMLElement>) {
     if ((event.target as HTMLElement).closest('.reveal-control, .hero-actions')) return
-    updateReveal(event.clientX, event.clientY)
+    const touch = event.touches[0]
+    if (!touch) return
+    updateReveal(touch.clientX, touch.clientY)
   }
 
-  function hidePointerReveal() {
+  function hidePointerReveal(event: PointerEvent<HTMLElement>) {
+    if (event.pointerType !== 'mouse') return
     if (heroRef.current) heroRef.current.dataset.pointerActive = 'false'
   }
 
@@ -32,11 +36,10 @@ export function HeroReveal({ children, portraitUrl }: { children: ReactNode; por
       ref={heroRef}
       className="hero"
       id="home"
-      onPointerDown={startReveal}
       onPointerMove={moveReveal}
-      onPointerUp={hidePointerReveal}
-      onPointerCancel={hidePointerReveal}
       onPointerLeave={hidePointerReveal}
+      onTouchStart={touchReveal}
+      onTouchMove={touchReveal}
       data-revealed={revealed}
     >
       <div className="hero-image" aria-hidden="true" />
